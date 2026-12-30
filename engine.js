@@ -1,6 +1,6 @@
 // 규칙. 화면과 상관없이 돌아간다. 상태 S를 고치고, 일어난 일을 ev에 차례로 적는다.
 (function (root) {
-const D = root.DATA || require('./data.js'), W = 8, H = 10;
+const D = root.DATA || require('./data.js'), W = 12, H = 16;
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], N8 = [...N4, [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 const inB = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
@@ -176,7 +176,7 @@ function roundEnd(S, ev) {
   if (S.phase === 'play' && S.round >= D.ROUNDS) { const v = s => S.units.filter(u => u.side === s && !def(u).minion).reduce((a, u) => a + u.hp / u.max, 0), a = v('g'), b = v('d'); S.win = Math.abs(a - b) < .005 ? 'x' : a > b ? 'g' : 'd'; S.why = 'time'; S.phase = 'over'; }
   if (S.phase !== 'play') { ev.push({ t: 'over' }); return; }
   S.round++; for (const u of S.units) { u.done = !!def(u).minion; u.moved = u.acted = u.blocked = false; for (const k in u.cd) if (u.cd[k] > 0) u.cd[k]--; for (const k of ['hide', 'bast', 'mark', 'guard', 'gob']) if (u[k] > 0) u[k]--; }
-  if (S.noise >= 10) { S.noise = 0; const c = []; const add = (x, y) => { if (inB(x, y) && !'#oef'.includes(tile(S, x, y)) && !c.some(p => p.x === x && p.y === y)) c.push({ x, y }); }; for (const s of ['g', 'd']) { const l = live(S, s).filter(u => !def(u).minion); for (let i = 0; i < 2 && l.length; i++) { const u = l.splice(rnd(S) * l.length | 0, 1)[0]; add(u.x, u.y); } } for (let i = 0; i < 6; i++) add(rnd(S) * W | 0, rnd(S) * H | 0); S.rocks = c; ev.push({ t: 'quake' }); }
+  if (S.noise >= 10) { S.noise = 0; const c = []; const add = (x, y) => { if (inB(x, y) && !'#oef'.includes(tile(S, x, y)) && !c.some(p => p.x === x && p.y === y)) c.push({ x, y }); }; for (const s of ['g', 'd']) { const l = live(S, s).filter(u => !def(u).minion); for (let i = 0; i < 2 && l.length; i++) { const u = l.splice(rnd(S) * l.length | 0, 1)[0]; add(u.x, u.y); } } for (let i = 0; i < 14; i++) add(rnd(S) * W | 0, rnd(S) * H | 0); S.rocks = c; ev.push({ t: 'quake' }); }
   S.turn = S.round % 2 ? S.first : other(S.first); if (!waiting(S, S.turn).length) S.turn = other(S.turn); ev.push({ t: 'round', n: S.round });
 }
 const flagOf = (S, side) => { const top = S.top === side; const i = S.map.indexOf(top ? 'e' : 'f'); return { x: i % W, y: i / W | 0 }; };
@@ -185,7 +185,7 @@ function make(kind, x, y, hp, id) { const d = D.UNITS[kind], m = Math.max(1, d.h
 function newGame({ me, squad, enemy, map, diff, seed, first }) {
   const top = D.MAPS[map].rows, bot = top.slice().reverse().map(r => [...r].reverse().join('').replace('e', 'f')), foe = other(me);
   const S = { v: 1, map: [...top.join(''), ...bot.join('')], mapId: map, diff, me, top: foe, turn: first || me, first: first || me, round: 1, noise: 0, n: 0, rng: seed | 0, units: [], lava: [], rocks: [], phase: 'play', win: null, why: '' };
-  const P = [[4, 0], [2, 1], [3, 1], [4, 1], [5, 1]]; const line = k => ['boss', 'shield', 'axes', 'hopper', 'miner', 'shaman'].includes(k) ? 0 : 1;
+  const P = [[6, 1], [3, 2], [5, 2], [7, 2], [9, 2]]; const line = k => ['boss', 'shield', 'axes', 'hopper', 'miner', 'shaman'].includes(k) ? 0 : 1;
   const put = (sq, up) => { const L = sq.slice(1).sort((a, b) => line(a) - line(b)), O = [P[2], P[3], P[1], P[4]]; [[sq[0], P[0]], ...L.map((k, i) => [k, O[i]])].forEach(([k, [x, y]]) => S.units.push(make(k, up ? x : W - 1 - x, up ? y : H - 1 - y, up ? D.DIFF[diff].hp : 0))); };
   put(squad, false); put(enemy, true); return S;
 }
