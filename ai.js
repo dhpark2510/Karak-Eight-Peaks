@@ -4,6 +4,8 @@ const D = root.DATA || require('./data.js'), E = root.ENGINE || require('./engin
 function score(S, me) {
   if (S.phase === 'over') return S.win === me ? 1e4 : S.win === 'x' ? 0 : -1e4;
   let v = 0; const L = S.units.filter(u => !u.dead), lead = s => L.find(u => u.side === s && def(u).lead);
+  // 적이 깃발 가까이 오면 지키러 돌아온다. 대장이 깃발 위에 서면 아무도 빼앗지 못한다
+  const G = {}; for (const s of ['g', 'd']) { const f = E.flagOf(S, s); G[s] = { f, hot: L.some(o => o.side !== s && !def(o).minion && cheb(o, f) <= 5) }; }
   for (const u of L) {
     const d = def(u), k = u.side === me ? 1 : -1; let w = Math.min(u.hp, u.max) * (d.lead ? 1.5 : 1) + (d.minion ? 1 : 7) + (u.soul + u.grudge) * 1.2;
     if (u.glass) w -= Math.min(u.hp, 6) * .8 + (u.hp <= 6 ? 5 : 0);
@@ -20,6 +22,7 @@ function score(S, me) {
     }
     w -= Math.min(t, u.hp) * .3 + (t * .9 >= u.hp ? 2.5 : 0) * (d.lead ? 4 : 1) + (d.lead ? t * .25 : 0);
     if (!d.minion) { const f = E.flagOf(S, E.other(u.side)), q = cheb(u, f), foe = lead(E.other(u.side)); w -= (d.lead ? Math.max(0, m - 4) * .2 : m * .28 + q * .12) + (foe && !d.lead ? cheb(u, foe) * .1 : 0); if (!q) w += E.waiting(S, E.other(u.side)).length ? 5 : 400; else if (q <= 2) w += .7; }
+    const h = G[u.side]; if (h.hot && !d.minion) { const c = cheb(u, h.f); w -= Math.min(c, 8) * (d.lead ? .5 : .12); if (!c) w += d.lead ? 2 : 1; }
     v += k * w;
   }
   return v;
