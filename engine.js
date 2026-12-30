@@ -16,24 +16,27 @@ const other = s => s === 'g' ? 'd' : 'g';
 function clone(S) { return { ...S, map: S.map.slice(), lava: S.lava.map(l => ({ ...l })), rocks: S.rocks.slice(), units: S.units.map(u => ({ ...u, cd: { ...u.cd } })) }; }
 function rnd(S) { S.rng = (S.rng + 0x6D2B79F5) | 0; let t = S.rng; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
 
-// 두 칸 사이가 트여 있는가. 벽과 돌무더기가 가린다. 두 모서리 가운데 하나만 막히면 통과
-function clear(S, a, b) {
-  const n = cheb(a, b) * 4; const wall = (x, y) => { const t = tile(S, x, y); return t === '#' || t === 'R'; };
-  for (let i = 1; i < n; i++) {
-    const fx = a.x + (b.x - a.x) * i / n, fy = a.y + (b.y - a.y) * i / n, x0 = Math.floor(fx + .5), y0 = Math.floor(fy + .5);
-    if ((x0 === a.x && y0 === a.y) || (x0 === b.x && y0 === b.y)) continue;
-    const hx = Math.abs(fx + .5 - Math.round(fx + .5)) < 1e-6, hy = Math.abs(fy + .5 - Math.round(fy + .5)) < 1e-6;
-    if (hx && hy) { if ([[x0, y0], [x0 - 1, y0], [x0, y0 - 1], [x0 - 1, y0 - 1]].filter(p => wall(...p)).length > 1) return false; }
-    else if (hx) { if (wall(x0, y0) && wall(x0 - 1, y0)) return false; }
-    else if (hy) { if (wall(x0, y0) && wall(x0, y0 - 1)) return false; }
-    else if (wall(x0, y0)) return false;
+// 두 칸의 한가운데를 잇는 곧은 선이 지나거나 스치는 칸들. 한 번 셈한 것은 적어 둔다
+const LINE = {};
+function through(dx, dy) {
+  const k = dx * 64 + dy; if (LINE[k]) return LINE[k]; const l = [], e = 1e-9;
+  for (let y = Math.min(0, dy); y <= Math.max(0, dy); y++) for (let x = Math.min(0, dx); x <= Math.max(0, dx); x++) {
+    if ((!x && !y) || (x === dx && y === dy)) continue; let a = 0, b = 1;
+    for (const [d, c] of [[dx, x], [dy, y]]) { if (!d) { if (c) b = -1; continue; } const p = (c - .5) / d, q = (c + .5) / d; a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); }
+    if (a <= b + e) l.push([x, y]);
   }
-  if (n === 4 && a.x !== b.x && a.y !== b.y && wall(a.x, b.y) && wall(b.x, a.y)) return false;
+  return LINE[k] = l;
+}
+// 두 칸 사이가 트여 있는가. 선이 벽이나 돌무더기에 닿으면 막힌다. 바로 곁의 대각선만은 양쪽이 다 막혔을 때 막힌다
+function clear(S, a, b) {
+  const wall = (x, y) => { const t = tile(S, x, y); return t === '#' || t === 'R'; };
+  if (cheb(a, b) <= 1) return a.x === b.x || a.y === b.y || !(wall(a.x, b.y) && wall(b.x, a.y));
+  for (const [x, y] of through(b.x - a.x, b.y - a.y)) if (wall(a.x + x, a.y + y)) return false;
   return true;
 }
 const near = (S, a, b, r) => cheb(a, b) <= r && clear(S, a, b);
 const hidden = (S, u) => u.hide > 0 && !S.units.some(m => !m.dead && m.kind === 'miner' && m.side !== u.side && cheb(m, u) <= 3);
-const foes = (S, u, r, blind) => S.units.filter(o => !o.dead && o.side !== u.side && !hidden(S, o) && cheb(u, o) <= r && (blind || clear(S, u, o)));
+const foes = (S, u, r) => S.units.filter(o => !o.dead && o.side !== u.side && !hidden(S, o) && cheb(u, o) <= r && clear(S, u, o));
 
 // ---------- 피해 ----------
 function amount(S, u, n, src, raw) {
@@ -68,8 +71,8 @@ function enter(S, u, src, ev) { if (tile(S, u.x, u.y) === '^' && !u.dead) hurt(S
 function shove(S, u, dx, dy, n, src, ev, stop) {
   for (let i = 0; i < n && !u.dead; i++) {
     const x = u.x + dx, y = u.y + dy, t = tile(S, x, y); if (stop && cheb({ x, y }, stop) < 1) return;
-    if (t === 'K' || t === 'm') { burst(S, x, y, src, ev); return; }
-    if (solid(t)) { ev.push({ t: 'bump', id: u.id }); hurt(S, u, 2, src, ev, true); return; }
+    if ((t === 'K' || t === 'm') && clear(S, u, { x, y })) { burst(S, x, y, src, ev); return; }
+    if (solid(t) || !clear(S, u, { x, y })) { ev.push({ t: 'bump', id: u.id }); hurt(S, u, 2, src, ev, true); return; }
     const o = at(S, x, y); if (o) { if (o === stop) return; ev.push({ t: 'bump', id: u.id }); hurt(S, u, 2, src, ev, true); hurt(S, o, 1, src, ev, true); return; }
     if (t === 'o') { ev.push({ t: 'fall', id: u.id, x, y }); hurt(S, u, 6, src, ev, true); return; }
     const p = [u.x, u.y]; u.x = x; u.y = y; ev.push({ t: 'move', id: u.id, path: [[x, y]], fast: 1, from: p }); enter(S, u, src, ev);
@@ -110,7 +113,7 @@ const A = {
   chomp: { T: (S, u) => foes(S, u, 1), R(S, u, x, y, ev) { ev.push({ t: 'swing', id: u.id, x, y, k: 'big' }); hurt(S, at(S, x, y), 6, u, ev); } },
   smash: { T: (S, u) => foes(S, u, 1), R(S, u, x, y, ev) { const o = at(S, x, y); ev.push({ t: 'swing', id: u.id, x, y, k: 'big' }); hurt(S, o, 5 + u.grudge, u, ev); if (!o.dead) shove(S, o, sg(x - u.x), sg(y - u.y), 2, u, ev); } },
   oath: { self: 1, area: 2, T: (S, u) => [{ x: u.x, y: u.y }], R(S, u, x, y, ev) { ev.push({ t: 'shout', id: u.id }); for (const o of live(S, u.side)) if (cheb(u, o) <= 2) o.bast = 2; } },
-  mark: { T: (S, u) => foes(S, u, 5, true).filter(o => !(o.mark > 0)), R(S, u, x, y, ev) { const o = at(S, x, y); o.mark = 2; ev.push({ t: 'mark', id: o.id }); } },
+  mark: { T: (S, u) => foes(S, u, 5).filter(o => !(o.mark > 0)), R(S, u, x, y, ev) { const o = at(S, x, y); o.mark = 2; ev.push({ t: 'mark', id: o.id }); } },
   ram: { T: (S, u) => lane(S, u, 4), R(S, u, x, y, ev) { const o = at(S, x, y), dx = sg(x - u.x), dy = sg(y - u.y), n = cheb(u, o) - 1; let k = 0; while (k < n && free(S, u.x + dx * (k + 1), u.y + dy * (k + 1))) k++; if (k) step(S, u, u.x + dx * k, u.y + dy * k, ev); enter(S, u, null, ev); if (u.dead) return; ev.push({ t: 'swing', id: u.id, x, y, k: 'big' }); if (k < n) return; hurt(S, o, 3, u, ev); if (!o.dead) shove(S, o, dx, dy, 2, u, ev); } },
   guard: { T: (S, u) => live(S, u.side).filter(o => o !== u && !(o.guard > 0) && cheb(u, o) <= 2), R(S, u, x, y, ev) { const o = at(S, x, y); o.guard = 2; o.guardBy = u.id; ev.push({ t: 'shout', id: u.id, to: o.id }); } },
   whirl: { self: 1, area: 1, T: (S, u) => foes(S, u, 1).length ? [{ x: u.x, y: u.y }] : [], R(S, u, x, y, ev) { ev.push({ t: 'thud', x, y }); hitAll(S, u, S.units.filter(o => !o.dead && o.side !== u.side && near(S, u, o, 1)), 4, ev); } },

@@ -46,7 +46,7 @@ const SKILLS = {
   chomp:    { name: '물어뜯기', cd: 3, noise: 0, range: 1, desc: '곁의 적 하나를 크게 문다. 피해 6.' },
   smash:    { name: '왕의 망치', cd: 2, noise: 1, range: 1, desc: '곁의 적에게 피해 5를 주고 두 칸 밀어낸다.' },
   oath:     { name: '조상의 맹세', cd: 4, noise: 1, range: 2, desc: '나와 2칸 안의 모든 드워프가 다음 라운드가 끝날 때까지 받는 피해를 1 줄인다.' },
-  mark:     { name: '책에 적기', cd: 3, noise: 0, range: 5, desc: '5칸 안의 적 하나를 원한의 책에 적는다. 다음 라운드가 끝날 때까지 드워프가 그 적에게 주는 피해가 2 늘어난다.' },
+  mark:     { name: '책에 적기', cd: 3, noise: 0, range: 5, desc: '벽에 가리지 않은 5칸 안의 적 하나를 원한의 책에 적는다. 다음 라운드가 끝날 때까지 드워프가 그 적에게 주는 피해가 2 늘어난다.' },
   ram:      { name: '방패 돌진', cd: 2, noise: 1, range: 4, desc: '직선 4칸 안의 적에게 달려가 피해 3을 주고 두 칸 밀어낸다.' },
   guard:    { name: '감싸기', cd: 3, noise: 0, range: 2, desc: '2칸 안의 동료 하나를 다음 라운드가 끝날 때까지 지킨다. 둘 사이가 2칸 안이면 그 동료가 받을 공격을 대신 받는다.' },
   whirl:    { name: '도끼 회오리', cd: 2, noise: 1, range: 1, desc: '둘레의 모든 적에게 피해 4.' },
