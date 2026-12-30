@@ -17,8 +17,15 @@ $('#resume').onclick = () => { S = store.get(KEY); if (S) open(); };
 function muster(s) { side = s; const six = D.SIDES[s].six, old = store.get(KEY + '-sq-' + s); squad = old && old.length === 5 && old.every(k => six.includes(k)) ? old : six.slice(0, 5); look = six[0]; drawMuster(); show('muster'); }
 function drawMuster() {
   $('#six').innerHTML = D.SIDES[side].six.map(k => { const u = D.UNITS[k]; return `<button class="face${squad.includes(k) ? ' on' : ''}${look === k ? ' see' : ''}" id="f-${k}" style="--c:${u.color}" aria-pressed="${squad.includes(k)}"><img src="${pic(k)}" alt="">${u.name}</button>`; }).join('');
-  $$('.face').forEach(b => b.onclick = () => { const k = b.id.slice(2); if (look === k || !squad.includes(k)) { if (!D.UNITS[k].lead) { if (squad.includes(k)) squad = squad.filter(x => x !== k); else if (squad.length < 5) squad.push(k); } } look = k; drawMuster(); $('#f-' + k).focus(); });
-  const u = D.UNITS[look];
+  $$('.face').forEach(b => b.onclick = () => { look = b.id.slice(2); drawMuster(); $('#f-' + look).focus({ preventScroll: true }); });
+  const u = D.UNITS[look], bar = $('#pickbar'), put = l => { squad = l; drawMuster(); };
+  // 고른 이를 어떻게 할지: 두고 가기, 데려가기, 자리가 없으면 맞바꾸기
+  if (u.lead) bar.innerHTML = `<p><b>${u.name}</b>: 대장이라 언제나 나간다.</p>`;
+  else if (squad.includes(look)) bar.innerHTML = `<p><b>${u.name}</b>: 함께 간다.</p><button id="drop" class="plain">두고 간다</button>`;
+  else if (squad.length < 5) bar.innerHTML = `<p><b>${u.name}</b>: 남아 있다.</p><button id="add" class="big">데려간다</button>`;
+  else bar.innerHTML = `<p><b>${u.name}</b>: 누구 대신 데려갈지 고른다.</p><div class="swap">${squad.filter(k => !D.UNITS[k].lead).map(k => `<button data-swap="${k}" style="--c:${D.UNITS[k].color}"><img src="${pic(k)}" alt="">${D.UNITS[k].name}</button>`).join('')}</div>`;
+  if ($('#drop')) $('#drop').onclick = () => put(squad.filter(k => k !== look)); if ($('#add')) $('#add').onclick = () => put([...squad, look]);
+  $$('[data-swap]').forEach(b => b.onclick = () => { snd(520, .05, 'triangle'); put(squad.map(k => k === b.dataset.swap ? look : k)); });
   $('#who').innerHTML = `<img src="img/${look}.webp" alt=""><div><h3>${u.name}</h3><p class="stat">${u.role}</p><p>체력 ${u.hp}, 이동 ${u.move}, 피해 ${u.dmg}${u.hits ? ' 두 번' : ''}, 사거리 ${u.reach}${u.armor ? ', 갑옷 ' + u.armor : ''}</p><p>${u.lore}</p><p>${u.note}</p><dl>${u.skills.map(s => `<dt>${D.SKILLS[s].name}</dt><dd>${D.SKILLS[s].desc}</dd>`).join('')}</dl></div>`;
   $('#start').disabled = squad.length !== 5; $('#start').textContent = squad.length === 5 ? '싸우러 간다' : `${5 - squad.length}명을 더 고른다`;
 }
@@ -37,7 +44,7 @@ const talk = () => dlg(`<h2>${D.MAPS[S.mapId].name}</h2>${say(TALK[S.me])}<div c
 function help() {
   dlg(`<h2>하는 법</h2><ul>
 <li><b>이기는 법은 셋이다.</b> 적의 대장을 쓰러뜨리거나, 라운드가 끝날 때 적의 깃발 위에 서 있거나, ${D.ROUNDS}라운드가 끝났을 때 체력이 더 많이 남아 있으면 된다. 졸개는 깃발을 빼앗지 못한다.</li>
-<li><b>번갈아 하나씩</b> 움직인다. 고른 인물은 이동 한 번과 행동 한 번을 어느 차례로든 한다. 양쪽이 모두 마치면 라운드가 끝난다.</li>
+<li><b>번갈아 하나씩</b> 움직인다. 움직이기 전에는 아래의 얼굴을 눌러 다른 동료로 바꿀 수 있고, 움직인 뒤에는 되돌리고 바꾼다. 고른 인물은 이동 한 번과 행동 한 번을 어느 차례로든 한다. 양쪽이 모두 마치면 라운드가 끝난다.</li>
 <li><b>주사위는 없다.</b> 붉은 선과 숫자는 지금 마치면 상대가 바로 다음에 할 일이다. 보고 나서 되돌려도 된다.</li>
 <li><b>노란 칸</b>은 갈 수 있는 곳, <b>붉은 칸</b>은 칠 수 있는 곳이다. 상대를 누르면 능력을 볼 수 있다.</li>
 <li><b>밀고 끌어라.</b> 구덩이에 빠지면 피해 6을 받고 가장자리로 기어오른다. 가시는 피해 3, 벽이나 다른 이에게 부딪히면 피해 2다.</li>
@@ -104,7 +111,7 @@ function foresee() {
 const refresh = () => { foresee(); draw(); };
 
 // ---------- 조작 ----------
-function choose(id) { if (busy) return; const u = E.get(S, id); if (!u || u.dead) return; const cur = sel && E.get(S, sel); info = null; mode = null; if (u.side !== S.me || E.def(u).minion || u.done) { info = id; draw(); return; } if (cur && cur !== u && !cur.done && (cur.moved || cur.acted) && undo.length) { info = id; draw(); return; } sel = id; snd(520, .05, 'triangle'); refresh(); }
+function choose(id) { if (busy) return; const u = E.get(S, id); if (!u || u.dead) return; const cur = sel && E.get(S, sel); info = null; mode = null; if (u.side !== S.me || E.def(u).minion || u.done) { info = id; draw(); return; } if (cur && cur !== u && !cur.done && (cur.moved || cur.acted) && undo.length) { info = id; draw(); $('#info').insertAdjacentHTML('afterbegin', `<button id="swapto" class="big">${E.def(cur).name}의 행동을 되돌리고 바꾼다</button>`); $('#info').scrollTop = 0; $('#swapto').onclick = () => { S = undo[0]; undo = []; sel = id; mode = info = null; paint(); refresh(); }; return; } sel = id; snd(520, .05, 'triangle'); refresh(); }
 function skill(k) { if (busy) return; const u = E.get(S, sel); if (mode === k) mode = null; else { mode = k; if (E.A[k].self) { const t = E.targets(S, u, k)[0]; if (t) return doAct(k, t.x, t.y); } } draw(); }
 async function doMove(x, y) { undo.push(E.clone(S)); const ev = E.move(S, sel, x, y); await play(ev); after(); }
 async function doAct(k, x, y) { undo.push(E.clone(S)); mode = null; const ev = E.act(S, sel, k, x, y); await play(ev); after(); }
