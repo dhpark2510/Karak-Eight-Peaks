@@ -2,17 +2,17 @@
 (function (root) {
 // reach: 기본 공격 거리, armor: 받는 피해 감소
 const UNITS = {
-  skarsnik: { side: 'g', name: '스카스닉', role: '전쟁군주. 끌고, 부르고, 고블라를 푼다', hp: 27, move: 4, dmg: 3, reach: 2, color: '#e8c23a', lead: 1, skills: ['chain', 'gobbla', 'summon'],
+  skarsnik: { side: 'g', name: '스카스닉', role: '전쟁군주. 끌고, 부르고, 고블라를 푼다', hp: 28, move: 4, dmg: 3, reach: 2, color: '#e8c23a', lead: 1, skills: ['chain', 'gobbla', 'summon'],
     note: '두 칸 앞까지 찌른다.', lore: '아무도 이름을 부르지 않던 꼬마가 카락 에이트 픽스에서 가장 두려운 이름이 되었다. 비결을 물으면 대답 대신 웃는다. 고블라만 그 웃음의 뜻을 안다.' },
   shaman: { side: 'g', name: '용암 스파이더 샤먼', role: '발을 묶고, 땅을 달구고, 동료를 돌본다', hp: 15, move: 4, dmg: 3, reach: 1, armor: 1, color: '#ff7a2e', skills: ['web', 'mend'],
     note: '용암 발자국: 떠난 자리에 용암이 남아 라운드가 끝날 때 위에 선 이를 태운다. 자신은 타지 않는다.', lore: '덜 자란 용암 아라크나록의 등에 나무 상자를 얹고 산다. 거미가 자라면 상자도 바꿔야 하는데, 샤먼은 벌써 두 번이나 못질을 다시 했다.' },
-  wizard: { side: 'g', name: '자수정 마법사', role: '적에게 죽을 때를 정해 준다', hp: 13, move: 4, dmg: 3, reach: 1, color: '#a765f0', skills: ['scythe', 'glass'],
+  wizard: { side: 'g', name: '자수정 마법사', role: '적에게 죽을 때를 정해 준다', hp: 14, move: 4, dmg: 3, reach: 1, color: '#a765f0', skills: ['scythe', 'glass'],
     note: '영혼 거두기: 3칸 안에서 누가 쓰러지면 체력 3을 되찾고 피해가 1 늘어난다. 셋까지 쌓인다.', lore: '다른 고블린이 와아아 하고 외칠 때, 이 마법사는 모래가 떨어지는 소리를 듣는다. 허리에 단 모래시계마다 주인이 있다. 자기 것은 아직 찾지 못했다.' },
-  boss: { side: 'g', name: '고블린 빅 보스', role: '앞에서 버티며 부하를 다그친다', hp: 17, move: 4, dmg: 4, reach: 1, armor: 1, color: '#c9d0da', skills: ['cleave', 'bully'],
+  boss: { side: 'g', name: '고블린 빅 보스', role: '앞에서 버티며 부하를 다그친다', hp: 19, move: 4, dmg: 4, reach: 1, armor: 1, color: '#c9d0da', skills: ['cleave', 'bully'],
     note: '갑옷: 받는 피해가 1 줄어든다.', lore: '가장 비싼 투구를 쓴 자가 보스다. 그래서 투구를 샀다. 순서가 바뀌었다고 말한 부하는 지금 투구를 닦고 있다.' },
-  skulker: { side: 'g', name: '내스티 스컬커', role: '숨어들어 급소를 찌른다', hp: 13, move: 5, dmg: 3, reach: 1, color: '#7fd24a', skills: ['shadow', 'smoke'],
+  skulker: { side: 'g', name: '내스티 스컬커', role: '숨어들어 급소를 찌른다', hp: 16, move: 5, dmg: 3, reach: 1, color: '#7fd24a', skills: ['shadow', 'smoke'],
     note: '비열한 한 방: 우리 편과 붙어 있는 적에게 피해를 2 더 준다.', lore: '정정당당하게 이긴 적이 한 번도 없다는 것이 자랑이다. 진 적도 없다고 하는데, 본 사람이 남아 있지 않아 확인할 길은 없다.' },
-  hopper: { side: 'g', name: '스퀴그 호퍼', role: '뛰어넘고, 내리찍고, 튕긴다', hp: 17, move: 5, dmg: 3, reach: 1, color: '#f0506a', skills: ['slam', 'chomp'],
+  hopper: { side: 'g', name: '스퀴그 호퍼', role: '뛰어넘고, 내리찍고, 튕긴다', hp: 20, move: 5, dmg: 3, reach: 1, color: '#f0506a', skills: ['slam', 'chomp'],
     note: '뛰어넘기: 움직일 때 적과 구덩이와 돌무더기를 뛰어넘는다. 벽은 넘지 못한다.', lore: '스퀴그를 모는 법은 간단하다. 올라탄다. 그다음은 스퀴그가 정한다. 이 호퍼는 자기가 가고 싶던 곳이 마침 거기였다고 늘 우긴다.' },
   belegar: { side: 'd', name: '벨레가르', role: '왕. 원한을 적고, 원한을 갚는다', hp: 20, move: 4, dmg: 4, reach: 1, armor: 1, color: '#4f9bff', lead: 1, skills: ['smash', 'oath', 'mark'],
     note: '원한의 책: 드워프가 쓰러질 때마다 피해가 1 늘고(셋까지), 쓰러뜨린 적은 저절로 책에 적힌다.', lore: '조상의 홀을 되찾겠다고 맹세하고 산에 들어왔다. 되찾은 방보다 적은 이름이 더 많다. 그래도 왕은 한 번도 나가는 길을 묻지 않았다.' },
