@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>카락 에이트 픽스: 배틀즈 에디션</title>
+<meta name="claude:search" content="스카스닉의 고블린과 벨레가르의 드워프가 다섯 대 다섯으로 겨루는 1인용 전술 보드게임. 주사위 없이 번갈아 하나씩 움직이며 밀기, 끌기, 구덩이와 화약통으로 싸운다. 어두운 지하 전당 배경에 만화풍 인물이 서 있는 격자 판이며, 비공식 팬게임이다.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="img/skarsnik_t.webp">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Song+Myung&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="title">
+  <img class="fig g" src="img/skarsnik.webp" alt="세 갈래 창을 든 스카스닉과 입을 벌린 붉은 고블라">
+  <img class="fig d" src="img/belegar.webp" alt="망치와 청금색 방패를 든 벨레가르">
+  <header class="plate"><h1>카락 에이트 픽스</h1><p>배틀즈 에디션</p></header>
+  <section class="menu">
+    <button id="resume" class="big" hidden>하던 싸움을 잇는다</button>
+    <div class="sides"><button id="go-g" class="big g"><b>스카스닉</b>고블린으로 싸운다</button><button id="go-d" class="big d"><b>벨레가르</b>드워프로 싸운다</button></div>
+    <p class="links"><button id="help1" class="plain">하는 법</button></p>
+    <p class="fan">비공식 팬게임이다. Games Workshop과 아무 관계가 없다.</p>
+  </section>
+</main>
+<main id="muster" hidden>
+  <header><button id="back" class="plain">뒤로</button><h2>함께 갈 넷을 고른다</h2></header>
+  <div id="six"></div>
+  <article id="who"></article>
+  <div class="opts"><fieldset id="maps"><legend>싸움터</legend></fieldset><fieldset id="diff"><legend>난이도</legend></fieldset></div>
+  <footer><button id="start" class="big">싸우러 간다</button></footer>
+</main>
+<main id="game" hidden>
+  <header id="bar"><button id="menu" class="plain">메뉴</button><b id="round"></b><span id="turn"></span><div id="noise" role="img"><i></i><span></span></div></header>
+  <div id="stage"><div id="board"><canvas id="floor"></canvas><div id="cells"></div><svg id="lines" aria-hidden="true"></svg><div id="units"></div><div id="fx"></div></div></div>
+  <aside>
+    <div id="mine"></div>
+    <div id="info" aria-live="polite"></div>
+    <div id="acts"></div>
+    <div id="ctl"><button id="undo" class="plain">되돌리기</button><button id="done" class="big">행동 마치기</button></div>
+    <p class="fan">비공식 팬게임</p>
+  </aside>
+</main>
+<dialog id="dlg"></dialog>
+<script src="data.js"></script><script src="engine.js"></script><script src="ai.js"></script><script src="ui.js"></script>
+</body>
+</html>
