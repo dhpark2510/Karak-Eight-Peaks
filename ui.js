@@ -16,7 +16,7 @@ $('#go-g').onclick = () => muster('g'); $('#go-d').onclick = () => muster('d'); 
 $('#resume').onclick = () => { S = store.get(KEY); if (S) open(); };
 function muster(s) { side = s; const six = D.SIDES[s].six, old = store.get(KEY + '-sq-' + s); squad = old && old.length === 5 && old.every(k => six.includes(k)) ? old : six.slice(0, 5); look = six[0]; drawMuster(); show('muster'); }
 function drawMuster() {
-  $('#six').innerHTML = D.SIDES[side].six.map(k => { const u = D.UNITS[k]; return `<button class="face${squad.includes(k) ? ' on' : ''}${look === k ? ' see' : ''}" id="f-${k}" style="--c:${u.color}" aria-pressed="${squad.includes(k)}"><img src="${pic(k)}" alt="">${u.name}</button>`; }).join('');
+  $('#six').innerHTML = D.SIDES[side].six.map(k => { const u = D.UNITS[k]; return `<button class="face${squad.includes(k) ? ' on' : ''}${look === k ? ' see' : ''}" id="f-${k}" style="--c:${u.color}" aria-pressed="${squad.includes(k)}"><img src="${pic(k)}" alt="">${u.name}${u.who && !u.lead ? `<small>${u.who}</small>` : ''}</button>`; }).join('');
   $$('.face').forEach(b => b.onclick = () => { look = b.id.slice(2); drawMuster(); $('#f-' + look).focus({ preventScroll: true }); });
   const u = D.UNITS[look], bar = $('#pickbar'), put = l => { squad = l; drawMuster(); };
   // 고른 이를 어떻게 할지: 두고 가기, 데려가기, 자리가 없으면 맞바꾸기
@@ -26,7 +26,7 @@ function drawMuster() {
   else bar.innerHTML = `<p><b>${u.name}</b>: 누구 대신 데려갈지 고른다.</p><div class="swap">${squad.filter(k => !D.UNITS[k].lead).map(k => `<button data-swap="${k}" style="--c:${D.UNITS[k].color}"><img src="${pic(k)}" alt="">${D.UNITS[k].name}</button>`).join('')}</div>`;
   if ($('#drop')) $('#drop').onclick = () => put(squad.filter(k => k !== look)); if ($('#add')) $('#add').onclick = () => put([...squad, look]);
   $$('[data-swap]').forEach(b => b.onclick = () => { snd(520, .05, 'triangle'); put(squad.map(k => k === b.dataset.swap ? look : k)); });
-  $('#who').innerHTML = `<img src="img/${look}.webp" alt=""><div><h3>${u.name}</h3><p class="stat">${u.role}</p><p>체력 ${u.hp}, 이동 ${u.move}, 피해 ${u.dmg}${u.hits ? ' 두 번' : ''}, 사거리 ${u.reach}${u.armor ? ', 갑옷 ' + u.armor : ''}</p><p>${u.lore}</p><p>${u.note}</p><dl>${u.skills.map(s => `<dt>${D.SKILLS[s].name}</dt><dd>${D.SKILLS[s].desc}</dd>`).join('')}</dl></div>`;
+  $('#who').innerHTML = `<img src="img/${look}.webp" alt=""><div><h3>${u.who || u.name}</h3><p class="stat">${u.lead ? '' : `<b>${u.name}</b>. `}${u.role}</p><p>체력 ${u.hp}, 이동 ${u.move}, 피해 ${u.dmg}${u.hits ? ' 두 번' : ''}, 사거리 ${u.reach}${u.armor ? ', 갑옷 ' + u.armor : ''}</p><p>${u.lore}</p><p>${u.note}</p><dl>${u.skills.map(s => `<dt>${D.SKILLS[s].name}</dt><dd>${D.SKILLS[s].desc}</dd>`).join('')}</dl></div>`;
   $('#start').disabled = squad.length !== 5; $('#start').textContent = squad.length === 5 ? '싸우러 간다' : `${5 - squad.length}명을 더 고른다`;
 }
 const radio = (el, name, o) => { $(el).insertAdjacentHTML('beforeend', o.map(([k, n, d]) => `<label><input type="radio" name="${name}" id="${name}-${k}" value="${k}"${pref[name] === k ? ' checked' : ''}><b>${n}</b>${d}</label>`).join('')); $(el).onchange = e => { pref[name] = e.target.value; store.set(KEY + '-pref', pref); }; };
@@ -95,12 +95,12 @@ function draw() {
   $('#mine').innerHTML = S.units.filter(o => o.side === S.me && !E.def(o).minion).map(o => `<button class="chip${sel === o.id ? ' sel' : ''}${o.dead ? ' dead' : o.done ? ' done' : ''}" id="c-${o.id}" style="--c:${E.def(o).color}" aria-label="${E.def(o).name} 체력 ${o.hp}"><img src="${pic(o.kind)}" alt=""><span>${o.dead ? '쓰러짐' : o.hp}</span>${my && !busy && !o.dead && fore && fore.dmg[o.id] ? `<b>${fore.dmg[o.id] >= o.hp ? '죽음' : '-' + fore.dmg[o.id]}</b>` : ''}</button>`).join(''); $$('.chip').forEach(b => b.onclick = () => choose(b.id.slice(2)));
   const v = info ? E.get(S, info) : u; const d = v && E.def(v);
   if (k) $('#info').innerHTML = `<h3>${D.SKILLS[k].name}</h3><p>${D.SKILLS[k].desc}</p>`;
-  else if (v && !v.dead) $('#info').innerHTML = `<h3>${d.name}</h3><p>체력 ${v.hp}/${v.max}, 이동 ${d.move}, 피해 ${E.power(S, v)}${d.hits ? ' 두 번' : ''}, 사거리 ${d.reach}${d.armor ? ', 갑옷 ' + d.armor : ''}</p><p>${d.note}</p>${tags(v).length ? `<p>지금: ${tags(v).join(', ')}</p>` : ''}${v.side !== S.me && d.skills.length ? `<p>${d.skills.map(s => D.SKILLS[s].name + (v.cd[s] > 0 ? ` (${v.cd[s]}라운드 뒤)` : '')).join(', ')}</p>` : ''}`;
+  else if (v && !v.dead) $('#info').innerHTML = `<h3>${d.name}${d.who && !d.lead ? ` <small>${d.who}</small>` : ''}</h3><p>체력 ${v.hp}/${v.max}, 이동 ${d.move}, 피해 ${E.power(S, v)}${d.hits ? ' 두 번' : ''}, 사거리 ${d.reach}${d.armor ? ', 갑옷 ' + d.armor : ''}</p><p>${d.note}</p>${tags(v).length ? `<p>지금: ${tags(v).join(', ')}</p>` : ''}${v.side !== S.me && d.skills.length ? `<p>${d.skills.map(s => D.SKILLS[s].name + (v.cd[s] > 0 ? ` (${v.cd[s]}라운드 뒤)` : '')).join(', ')}</p>` : ''}`;
   else $('#info').innerHTML = my ? '<p>움직일 인물을 고른다. 붉은 숫자는 상대가 다음에 줄 피해다.</p>' : '<p>상대가 움직이고 있다.</p>';
   const a = u && u.side === S.me && !u.dead ? ['atk', ...E.skillsOf(u)] : [];
   $('#acts').innerHTML = a.map(s => { const cd = u.cd[s] > 0 ? u.cd[s] : 0, n = my && !busy && E.canAct(S, u) ? E.targets(S, u, s).length : 0; return `<button class="ac${mode === s ? ' on' : ''}" id="a-${s}" ${n ? '' : 'disabled'}>${D.SKILLS[s].name}<small>${cd ? cd + '라운드 뒤' : u.acted ? '행동함' : n ? (D.SKILLS[s].noise ? '산울림 ' + D.SKILLS[s].noise : '조용함') : '대상 없음'}</small></button>`; }).join('');
   $$('.ac').forEach(b => b.onclick = () => skill(b.id.slice(2)));
-  $('#undo').disabled = busy || !undo.length; $('#done').disabled = busy || !my || !u || !E.canAct(S, u); $('#done').textContent = u && !u.moved && !u.acted ? '움직이지 않고 마치기' : '행동 마치기';
+  $('#undo').disabled = busy || !undo.length; $('#done').disabled = busy || !my || !u || !E.canAct(S, u); $('#done').textContent = u && !u.moved && !u.acted ? '그냥 마치기' : '행동 마치기';
   units(); lines();
 }
 function lines() { $('#lines').setAttribute('viewBox', `0 0 ${W} ${H}`); $('#lines').innerHTML = fore && !busy ? fore.lines.map(([a, b, c, dash]) => `<path d="M${a[0] + .5} ${a[1] + .5}L${b[0] + .5} ${b[1] + .5}" stroke="#1a0505" stroke-width=".13" stroke-linecap="round" opacity=".6"/><path d="M${a[0] + .5} ${a[1] + .5}L${b[0] + .5} ${b[1] + .5}" stroke="${c}" stroke-width=".07" stroke-linecap="round" ${dash ? 'stroke-dasharray=".16 .14"' : ''}/>`).join('') : ''; }
