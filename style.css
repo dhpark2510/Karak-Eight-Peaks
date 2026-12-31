@@ -82,3 +82,4 @@ dialog{max-width:min(620px,92vw);max-height:86vh;overflow:auto;border:0;border-r
 #swapto{width:100%;margin-bottom:6px;font-size:15px;padding:6px 10px}
 .chip b{position:absolute;left:2px;top:1px;padding:0 4px;border-radius:3px;background:#d3221a;color:#fff;font:700 13px/18px 'IBM Plex Sans KR'}
 .tiny .u .hp{min-width:16px;height:14px;padding:0 2px;font-size:11px;line-height:12px}.tiny .u .st{display:none}.tiny .u .dm{font-size:11px;line-height:14px;padding:0 3px}.tiny .u::before{border-width:2px}
+.face small{display:block;margin-top:2px;font-size:13px;color:var(--gold)}#info h3 small{font:400 14px 'IBM Plex Sans KR',sans-serif;color:var(--gold)}.stat b{color:var(--gold)}
